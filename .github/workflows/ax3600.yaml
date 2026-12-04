@@ -217,6 +217,7 @@ jobs:
             CONFIG_PACKAGE_wireguard-tools=y \
             CONFIG_PACKAGE_kmod-sched-cake=y \
             CONFIG_PACKAGE_kmod-tcp-bbr=y \
+            CONFIG_PACKAGE_devlink=y \
             CONFIG_PACKAGE_ppp-mod-pppoe=y \
             CONFIG_PACKAGE_ipv6-neigh=y \
             CONFIG_PACKAGE_umdns=y \
