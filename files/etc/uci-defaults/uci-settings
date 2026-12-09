@@ -43,8 +43,8 @@ uci -q batch <<-EOF
 	commit dhcp
 
 	# WiFi
-	set wireless.radio0.country='PA'
-	set wireless.radio1.country='PA'
+	set wireless.radio0.country='US'
+	set wireless.radio1.country='US'
 	set wireless.@wifi-iface[0].disabled=0
 	set wireless.@wifi-iface[1].disabled=0
 	# radio1 = 2.4G IoT: ch11 + HT20 (no 11b rates)
@@ -56,8 +56,8 @@ uci -q batch <<-EOF
 	set wireless.default_radio1.key='1qaz@WSX'
 	set wireless.default_radio0.encryption='sae+ccmp'
 	set wireless.default_radio0.key='1qaz@WSX'
-	set wireless.radio1.txpower='15'
-	set wireless.radio0.txpower='20'
+	set wireless.radio1.txpower='14'
+	set wireless.radio0.txpower='19'
 	set wireless.radio0.channel='149'
 	set wireless.radio1.channel='11'
 	commit wireless
