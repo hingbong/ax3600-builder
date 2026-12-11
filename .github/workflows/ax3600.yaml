@@ -179,6 +179,26 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
+      - name: Download prebuilt llvm-bpf
+        run: |
+          set -e
+          cd openwrt
+          # With the prebuilt llvm-bpf unpacked at the tree root,
+          # HAS_PREBUILT_LLVM_TOOLCHAIN=y at defconfig time, the BPF
+          # toolchain choice defaults to PREBUILT and bindgen uses its
+          # libclang. Without it, BUILD_BINDGEN (selected by the default
+          # KERNEL_RUST=y) would select USE_LLVM_BUILD and compile LLVM
+          # from source. Mirrors upstream CI's prebuilt llvm handling.
+          SUMS=https://downloads.cdn.openwrt.org/snapshots/targets/qualcommax/ipq807x/sha256sums
+          LLVM_FILE=$(curl -sSf $SUMS | grep -oE 'llvm-bpf-[^ ]+\.tar\.zst' | head -n1)
+          test -n "$LLVM_FILE"
+          echo "llvm-bpf file: $LLVM_FILE"
+          curl -sSfO https://downloads.cdn.openwrt.org/snapshots/targets/qualcommax/ipq807x/$LLVM_FILE
+          curl -sSf $SUMS | grep -F "*$LLVM_FILE" | sha256sum -c -
+          tar -xf $LLVM_FILE
+          rm $LLVM_FILE
+          test -f llvm-bpf/.llvm-version
+
       - name: Configure
         run: |
           set -e
@@ -201,6 +221,8 @@ jobs:
             CONFIG_BINUTILS_USE_VERSION_2_46=y \
             CONFIG_RUST_TOOLCHAIN_PREBUILT=y \
             CONFIG_USE_RUST_TOOLCHAIN=y \
+            CONFIG_USE_LLVM_PREBUILT=y \
+            CONFIG_KERNEL_RUST=y \
             CONFIG_PACKAGE_luci=y \
             CONFIG_PACKAGE_luci-app-firewall=y \
             CONFIG_PACKAGE_hickory-dns=y \
