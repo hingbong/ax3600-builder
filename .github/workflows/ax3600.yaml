@@ -179,14 +179,6 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-          # Let the Rust toolchain reuse a prebuilt CI LLVM instead of
-          # building LLVM from source (hickory-dns is a Rust package).
-          if [ -f feeds/packages/lang/rust/Makefile ]; then
-            sed -i 's/llvm\.download-ci-llvm=false/llvm.download-ci-llvm=true/g' \
-              feeds/packages/lang/rust/Makefile
-            grep -n "download-ci-llvm" feeds/packages/lang/rust/Makefile || true
-          fi
-
       - name: Configure
         run: |
           set -e
@@ -207,6 +199,8 @@ jobs:
             CONFIG_TOOLCHAINOPTS=y \
             CONFIG_GCC_USE_VERSION_15=y \
             CONFIG_BINUTILS_USE_VERSION_2_46=y \
+            CONFIG_RUST_TOOLCHAIN_PREBUILT=y \
+            CONFIG_USE_RUST_TOOLCHAIN=y \
             CONFIG_PACKAGE_luci=y \
             CONFIG_PACKAGE_luci-app-firewall=y \
             CONFIG_PACKAGE_hickory-dns=y \
