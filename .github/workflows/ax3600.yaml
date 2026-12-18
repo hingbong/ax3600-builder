@@ -31,7 +31,7 @@ jobs:
           python3-setuptools rsync swig unzip zlib1g-dev file wget libelf-dev
 
       - name: Maximize build space
-        uses: easimon/maximize-build-space@master
+        uses: easimon/maximize-build-space@v10
         with:
           root-reserve-mb: 8192
           temp-reserve-mb: 2048
@@ -44,10 +44,10 @@ jobs:
         run: df -h
 
       - name: Checkout builder
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7.0.1
 
       - name: Pull OpenWrt source
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7.0.1
         with:
           repository: ${{ inputs.openwrt_repository }}
           ref: ${{ inputs.branch }}
@@ -65,7 +65,7 @@ jobs:
           cd openwrt
           git ls-files -z | xargs -0 -r touch -h -d '2001-01-01 00:00:00'
 
-      - uses: actions/cache/restore@v5
+      - uses: actions/cache/restore@v6.1.0
         id: cache-dl-restore
         name: Restore dl cache
         continue-on-error: true
@@ -75,7 +75,7 @@ jobs:
           restore-keys: |
             dl-${{ github.ref_name }}-
 
-      - uses: actions/cache/restore@v5
+      - uses: actions/cache/restore@v6.1.0
         id: cache-host-restore
         name: Restore host/toolchain cache
         continue-on-error: true
@@ -306,7 +306,7 @@ jobs:
         run: echo "NOW=$(date +%F-%H%M)" >> $GITHUB_ENV
 
       - name: Create a release
-        uses: "ncipollo/release-action@v1"
+        uses: ncipollo/release-action@v1.21.0
         with:
           name: "Updated prebuilt images ${{ env.NOW }}"
           tag: "ax3600-${{ env.NOW }}"
@@ -315,7 +315,7 @@ jobs:
           artifacts: openwrt/bin/targets/qualcommax/ipq807x/*
           token: "${{ secrets.GITHUB_TOKEN }}"
 
-      - uses: actions/cache/save@v5
+      - uses: actions/cache/save@v6.1.0
         name: Save dl cache
         if: always()
         continue-on-error: true
@@ -326,7 +326,7 @@ jobs:
       # Only publish the host/toolchain cache from a successful run: it carries
       # runner-bound state (see "Refresh runner-bound host symlinks"), so saving
       # a half-built tree from a failed run poisons the next one.
-      - uses: actions/cache/save@v5
+      - uses: actions/cache/save@v6.1.0
         name: Save host/toolchain cache
         if: success()
         continue-on-error: true
