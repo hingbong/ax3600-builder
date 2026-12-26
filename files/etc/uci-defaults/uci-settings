@@ -55,6 +55,8 @@ uci -q batch <<-EOF
 	# and then fails to ACK auth/assoc responses; without WMM-PS (U-APSD)
 	# advertisement on the IoT BSS it stays connected.
 	set wireless.default_radio1.uapsd='0'
+	# Same idle kick on the 5G BSS (seen on 28:44:f4:3b:97:cf).
+	set wireless.default_radio0.max_inactivity='86400'
 	set wireless.radio0.htmode='HE80'
 	set wireless.default_radio0.ssid='Link to the FUTURE'
 	set wireless.default_radio1.ssid='Xiaomi_391F'
