@@ -20,7 +20,9 @@ jobs:
   build_and_release:
     name: Build and Release AX3600
     runs-on: ubuntu-latest
-    permissions: write-all
+    permissions:
+      contents: write
+      actions: write
     steps:
       - name: Install dependencies
         run: |
@@ -156,8 +158,6 @@ jobs:
           mkdir -p files
           cp -rf "$GITHUB_WORKSPACE"/files/. files/
 
-          git rev-parse --short HEAD > ../lastest-commit
-
       - name: Apply local ath11k patches
         run: |
           set -e
@@ -245,7 +245,6 @@ jobs:
             CONFIG_PACKAGE_tar=y \
             CONFIG_PACKAGE_openssl-util=y \
             CONFIG_PACKAGE_pppoe-discovery=y \
-            CONFIG_PACKAGE_umdns=y \
             CONFIG_LIBCURL_OPENSSL=y ; do
             if ! grep -qx "$sym" .config; then
               echo "::error::$sym is missing after defconfig"
