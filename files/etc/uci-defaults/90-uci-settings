@@ -61,9 +61,8 @@ uci -q batch <<-EOF
 	set wireless.default_radio0.ssid='Link to the FUTURE'
 	set wireless.default_radio1.ssid='Xiaomi_391F'
 	set wireless.default_radio1.encryption='psk2+ccmp'
-	set wireless.default_radio1.key='1qaz@WSX'
 	set wireless.default_radio0.encryption='sae+ccmp'
-	set wireless.default_radio0.key='1qaz@WSX'
+	# Wi-Fi keys are injected locally via zz-local-secrets (sysupgrade -f).
 	set wireless.radio1.txpower='14'
 	set wireless.radio0.txpower='19'
 	set wireless.radio0.channel='149'
