@@ -275,6 +275,20 @@ jobs:
           make tools/install -j $(nproc) V=s || \
           make tools/install V=s
 
+      # Fast Rust API/type preflight for the feed package. It catches dependency
+      # API breaks (such as hickory-proto removing Name::append_domain) before
+      # the full target build. This is a compile check, not a link/ABI test.
+      - name: Preflight check ipv6-neigh
+        run: |
+          set -e
+          cd openwrt
+          export PATH="$PWD/staging_dir/host/bin:$PATH"
+          export CARGO_HOME="$PWD/staging_dir/hostpkg/cargo"
+          cargo --version
+          rustc --version
+          cd feeds/hickory_dns/ipv6-neigh
+          cargo check --locked --all-targets
+
       - name: Build toolchain
         run: |
           cd openwrt
