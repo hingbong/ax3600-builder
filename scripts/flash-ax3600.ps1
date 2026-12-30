@@ -20,7 +20,7 @@
 [CmdletBinding()]
 param(
     [string]$RouterHost = "root@<ROUTER_IP_OR_SSH_HOST>",
-    [string]$FirmwarePath = "C:\path\to\openwrt-qualcommax-ipq807x-xiaomi_ax3600-squashfs-nand-sysupgrade.bin",
+    [string]$FirmwarePath = "C:\path\to\openwrt-qualcommax-ipq807x-xiaomi_ax3600-squashfs-sysupgrade.bin",
     [string]$LocalConfigPath = "C:\path\to\local-secrets.tar.gz",
     [switch]$Yes
 )
@@ -34,7 +34,7 @@ function Invoke-Native {
         [Parameter(Mandatory)][string[]]$Arguments,
         [int[]]$AllowedExitCodes = @(0)
     )
-    & $Command @Arguments
+    & $Command @Arguments | Out-Host
     $code = $LASTEXITCODE
     if ($AllowedExitCodes -notcontains $code) {
         throw "Command failed (exit $code): $Command $($Arguments -join ' ')"
@@ -95,7 +95,7 @@ try {
         $tarToUpload = Join-Path $tempRoot "local-secrets.tar.gz"
         Write-Host "Packing local overlay directory into $tarToUpload ..."
         $tarArgs = @("-C", $stageDir, "-czf", $tarToUpload) + $topItems
-        Invoke-Native -Command "tar.exe" -Arguments $tarArgs | Out-Null
+        [void](Invoke-Native -Command "tar.exe" -Arguments $tarArgs)
     }
     elseif (Test-Path -LiteralPath $LocalConfigPath -PathType Leaf) {
         $tarToUpload = (Resolve-Path -LiteralPath $LocalConfigPath).Path
@@ -107,19 +107,19 @@ try {
     $fwFullPath = (Resolve-Path -LiteralPath $FirmwarePath).Path
 
     Write-Host "Uploading firmware to ${RouterHost}:${remoteFw} ..."
-    Invoke-Native -Command "scp" -Arguments @($fwFullPath, "${RouterHost}:${remoteFw}") | Out-Null
+    [void](Invoke-Native -Command "scp" -Arguments @($fwFullPath, "${RouterHost}:${remoteFw}"))
 
     Write-Host "Uploading local config archive to ${RouterHost}:${remoteCfg} ..."
-    Invoke-Native -Command "scp" -Arguments @($tarToUpload, "${RouterHost}:${remoteCfg}") | Out-Null
+    [void](Invoke-Native -Command "scp" -Arguments @($tarToUpload, "${RouterHost}:${remoteCfg}"))
 
     Write-Host "Validating firmware image on router (sysupgrade -T) ..."
-    Invoke-Native -Command "ssh" -Arguments @($RouterHost, "sysupgrade -T $remoteFw") | Out-Null
+    [void](Invoke-Native -Command "ssh" -Arguments @($RouterHost, "sysupgrade -T $remoteFw"))
 
     Write-Host "Contents of uploaded local config archive:"
-    Invoke-Native -Command "ssh" -Arguments @($RouterHost, "tar -tzf $remoteCfg") | Out-Null
+    [void](Invoke-Native -Command "ssh" -Arguments @($RouterHost, "tar -tzf $remoteCfg"))
 
     if (-not $Yes) {
-        $reply = Read-Host "Proceed with 'sysupgrade -v -f $remoteCfg $remoteFw' on $RouterHost? [y/N]"
+        $reply = Read-Host "Proceed with 'sysupgrade -v -f $remoteCfg $remoteFw' on ${RouterHost}? [y/N]"
         if ($reply -notmatch "^[Yy]$") {
             Write-Host "Aborted. Cleaning up temporary files on router ..."
             & ssh $RouterHost "rm -f $remoteFw $remoteCfg"
