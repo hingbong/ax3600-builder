@@ -34,7 +34,7 @@ them as GitHub releases.
   numbering and the daily upstream check are documented in
   [`patches/ath11k/UPSTREAM.md`](patches/ath11k/UPSTREAM.md).
 - **Firewall**: `flow_offloading` and `flow_offloading_hw` are enabled in
-  [`files/etc/uci-defaults/uci-settings`](files/etc/uci-defaults/uci-settings);
+  [`files/etc/uci-defaults/90-uci-settings`](files/etc/uci-defaults/90-uci-settings);
   without the hardware switch the PPE flow table is never programmed.
 - **DNS/DHCP**: unchanged — hickory-dns (feed `hickory_dns`) for DNS, odhcpd
   for DHCPv4/DHCPv6/RA, dnsmasq disabled.
@@ -59,7 +59,7 @@ Local static checks (no compiler needed):
 python3 -c 'import yaml,sys; yaml.safe_load(open(".github/workflows/ax3600.yaml"))'
 sh -n openwrt.sh
 sh -n scripts/disable-ath10k-ax3600.sh
-sh -n files/etc/uci-defaults/uci-settings
+sh -n files/etc/uci-defaults/90-uci-settings
 ```
 
 ## Notes
