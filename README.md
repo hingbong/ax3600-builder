@@ -71,3 +71,7 @@ sh -n files/etc/uci-defaults/90-uci-settings
 - The AX3600 has 1 Gbit ports: the PPE offload is mostly about CPU headroom,
   not peak throughput. Wi-Fi frames still cross the host CPU (ath11k has no
   PPE path), so bridged NAS↔wireless traffic is CPU-bound.
+- [`scripts/flash-ax3600.ps1`](scripts/flash-ax3600.ps1) is a Windows
+  PowerShell helper that uploads a clean firmware image and a local config
+  package (either a `.tar.gz`/`.tgz` archive or a local overlay directory
+  containing `etc/uci-defaults/zz-*`) to `/tmp/` and runs `sysupgrade -v -f`.
