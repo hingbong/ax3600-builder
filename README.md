@@ -60,6 +60,7 @@ python3 -c 'import yaml,sys; yaml.safe_load(open(".github/workflows/ax3600.yaml"
 sh -n openwrt.sh
 sh -n scripts/disable-ath10k-ax3600.sh
 sh -n files/etc/uci-defaults/90-uci-settings
+sh -n scripts/zz-local-secrets.example
 ```
 
 ## Notes
@@ -75,3 +76,6 @@ sh -n files/etc/uci-defaults/90-uci-settings
   PowerShell helper that uploads a clean firmware image and a local config
   package (either a `.tar.gz`/`.tgz` archive or a local overlay directory
   containing `etc/uci-defaults/zz-*`) to `/tmp/` and runs `sysupgrade -v -f`.
+  [`scripts/zz-local-secrets.example`](scripts/zz-local-secrets.example) is a
+  sanitized template for `etc/uci-defaults/zz-local-secrets` (kept outside
+  `files/` so it is never baked into the image).
