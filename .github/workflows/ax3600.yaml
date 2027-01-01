@@ -87,6 +87,7 @@ jobs:
             openwrt/build_dir/host
             openwrt/staging_dir/toolchain-*
             openwrt/build_dir/toolchain-*
+            openwrt/.llvm-cache
           key: host-${{ github.ref_name }}-${{ github.run_number }}
           restore-keys: |
             host-${{ github.ref_name }}-
@@ -189,12 +190,13 @@ jobs:
           # libclang. Without it, BUILD_BINDGEN (selected by the default
           # KERNEL_RUST=y) would select USE_LLVM_BUILD and compile LLVM
           # from source. Mirrors upstream CI's prebuilt llvm handling.
-          SUMS=https://downloads.cdn.openwrt.org/snapshots/targets/qualcommax/ipq807x/sha256sums
           BASE=https://downloads.cdn.openwrt.org/snapshots/targets/qualcommax/ipq807x
-          SUMS_FILE=llvm-bpf.sha256sums
-          # Retry and resume truncated/stalled CDN transfers. The OpenWrt CDN
-          # frequently drops long connections with curl error 18 (partial file),
-          # so plain --retry restarts from byte 0 and can never finish.
+          CACHE_DIR=.llvm-cache
+          INDEX_FILE=llvm-bpf.index.html
+          mkdir -p "$CACHE_DIR"
+          # Retry and resume truncated/stalled CDN transfers. The connection to
+          # downloads.cdn.openwrt.org is frequently cut mid-transfer (curl exit
+          # 18), and plain --retry restarts from byte 0 and never finishes.
           fetch() {
             local url="$1" out="$2" attempt rc
             for attempt in $(seq 1 20); do
@@ -216,14 +218,43 @@ jobs:
             echo "::error::failed to download $url"
             return 1
           }
-          fetch "$SUMS" "$SUMS_FILE"
-          LLVM_FILE=$(grep -oE 'llvm-bpf-[^ ]+\.tar\.zst' "$SUMS_FILE" | head -n1)
-          test -n "$LLVM_FILE"
-          echo "llvm-bpf file: $LLVM_FILE"
-          fetch "$BASE/$LLVM_FILE" "$LLVM_FILE"
-          grep -F "*$LLVM_FILE" "$SUMS_FILE" | sha256sum -c -
-          tar -xf $LLVM_FILE
-          rm -f $LLVM_FILE $SUMS_FILE
+          # OpenWrt snapshots are mutable: the buildbot can replace both the
+          # llvm-bpf tarball and sha256sums while a long download is in flight.
+          # Taking the filename + checksum from the tiny directory index and
+          # re-checking it on every attempt avoids mixing two generations.
+          verified=0
+          for attempt in 1 2 3 4 5; do
+            rm -f "$INDEX_FILE"
+            fetch "$BASE/" "$INDEX_FILE"
+            LLVM_LINE=$(grep -F 'llvm-bpf-' "$INDEX_FILE" | grep -F '.tar.zst' | head -n1 || true)
+            LLVM_FILE=$(printf '%s\n' "$LLVM_LINE" | grep -oE 'llvm-bpf-[^"]+\.tar\.zst' | head -n1 || true)
+            LLVM_SHA=$(printf '%s\n' "$LLVM_LINE" | grep -oE '[0-9a-f]{64}' | head -n1 || true)
+            rm -f "$INDEX_FILE"
+            test -n "$LLVM_FILE"
+            test -n "$LLVM_SHA"
+            echo "llvm-bpf file: $LLVM_FILE (sha256 $LLVM_SHA)"
+            cached="$CACHE_DIR/$LLVM_FILE"
+            if [ -f "$cached" ] && echo "$LLVM_SHA  $cached" | sha256sum -c - >/dev/null 2>&1; then
+              echo "Using cached $LLVM_FILE"
+              verified=1
+              break
+            fi
+            rm -f "$cached"
+            fetch "$BASE/$LLVM_FILE" "$cached"
+            if echo "$LLVM_SHA  $cached" | sha256sum -c -; then
+              verified=1
+              break
+            fi
+            echo "Checksum mismatch for $LLVM_FILE (snapshot likely rotated mid-download); retrying with fresh metadata"
+            rm -f "$cached"
+            sleep 15
+          done
+          if [ "$verified" -ne 1 ]; then
+            echo "::error::failed to download and verify prebuilt llvm-bpf"
+            exit 1
+          fi
+          find "$CACHE_DIR" -maxdepth 1 -type f ! -name "$LLVM_FILE" -delete
+          tar -xf "$CACHE_DIR/$LLVM_FILE"
           test -f llvm-bpf/.llvm-version
 
       - name: Configure
@@ -388,6 +419,7 @@ jobs:
             openwrt/build_dir/host
             openwrt/staging_dir/toolchain-*
             openwrt/build_dir/toolchain-*
+            openwrt/.llvm-cache
           key: host-${{ github.ref_name }}-${{ github.run_number }}
 
       - name: Cleanup old cache
